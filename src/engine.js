@@ -134,7 +134,6 @@ var NestEngine = (function () {
   function Engine(job) {
     this.cfg = job.cfg;
     this.shapes = job.shapes;     // [{polys:[outerFlat, holeFlat...], area}]
-    this.variants = job.variants; // [[{a,m}...]] par forme
     this.inst = job.inst;         // instance -> index forme
     this.sheets = job.sheets;     // [{kind:'rect',w,h,qty} | {kind:'poly',polys,qty,area,w,h}]
     this.baseC = new Map(); this.prepC = new Map(); this.nfpB = new Map(); this.nfpC = new Map();
@@ -213,7 +212,7 @@ var NestEngine = (function () {
     const key = a.si + (a.m ? 'm' : '') + a.ang + ',' + b.si + (b.m ? 'm' : '') + b.ang;
     let r = this.nfpC.get(key);
     if (r) return r;
-    const rel = Math.round((((b.ang - a.ang) % 360) + 360) % 360 * 1e6) / 1e6;
+    const rel = Math.round((((b.ang - a.ang) % 360) + 360) % 360 * 1e4) / 1e4;
     const bk = a.si + (a.m ? 'm' : '') + ',' + b.si + (b.m ? 'm' : '') + ',' + rel;
     let base = this.nfpB.get(bk);
     if (!base) { base = this.computeNFP(a.si, a.m, b.si, b.m, rel); this.nfpB.set(bk, base); }
@@ -263,10 +262,16 @@ var NestEngine = (function () {
     return res;
   };
 
-  // ---- placement d'une séquence (gènes) sur une tôle ----
-  P.placeSheet = function (ti, items) {
+  // ---- placement d'une séquence sur une tôle (pre = pièces déjà posées, fixes) ----
+  P.placeSheet = function (ti, items, pre) {
     const mode = this.cfg.strategy, placed = [], rest = [], unions = new Map();
     let mx = -Infinity, my = -Infinity;
+    for (const q of pre || []) {
+      const Q = this.prep(q.si, q.m, q.ang);
+      placed.push(q);
+      mx = Math.max(mx, q.x + Q.bb.x1); my = Math.max(my, q.y + Q.bb.y1);
+    }
+    const nPre = placed.length;
     for (const it of items) {
       const B = this.prep(it.si, it.m, it.ang);
       const ifp = this.ifp(ti, it, B);
@@ -301,14 +306,27 @@ var NestEngine = (function () {
       placed.push({ k: it.k, si: it.si, m: it.m, ang: it.ang, x: best.X, y: best.Y });
       mx = Math.max(mx, best.X + B.bb.x1); my = Math.max(my, best.Y + B.bb.y1);
     }
-    return { placed, rest, mx, my };
+    return { placed, rest, mx, my, nPre };
   };
 
-  // gènes : [[instance, variante], ...] → disposition + fitness
-  P.evaluate = function (genes) {
-    let items = genes.map(([k, v]) => { const si = this.inst[k], va = this.variants[si][v]; return { k, si, m: !!va.m, ang: va.a }; });
+  // gène = [instance, angle (°), miroir 0/1]
+  P.items = function (genes) {
+    return genes.map(([k, a, m]) => ({ k, si: this.inst[k], ang: +a || 0, m: !!m }));
+  };
+  // gènes → disposition + fitness (tôles neuves, dans l'ordre du stock)
+  P.evaluate = function (genes) { return this.fill([], genes); };
+  // fixed : [{ti, parts:[{k,si,m,a,x,y}] en mm}] posées à la main, conservées ; les gènes complètent
+  P.fill = function (fixed, genes) {
+    let items = this.items(genes);
     const left = this.sheets.map(s => (s.qty > 0 ? s.qty : Infinity));
     const out = [];
+    for (const f of fixed) {
+      left[f.ti]--;
+      const pre = f.parts.map(p => ({ k: p.k, si: p.si, m: !!p.m, ang: +p.a || 0, x: Math.round(p.x * S), y: Math.round(p.y * S) }));
+      const r = this.placeSheet(f.ti, items, pre);
+      out.push({ ti: f.ti, r });
+      items = r.rest;
+    }
     let ti = 0;
     while (items.length && ti < this.sheets.length) {
       if (left[ti] <= 0) { ti++; continue; }

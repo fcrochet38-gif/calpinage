@@ -46,6 +46,7 @@ function buildMenu() {
       label: 'Calepinage',
       submenu: [
         { label: 'Lancer / arrêter', accelerator: 'F5', click: () => click('bStart') },
+        { label: 'Placement manuel', accelerator: 'F6', click: () => click('bManual') },
         { label: "Charger l'exemple", click: () => click('bDemo') },
       ],
     },

@@ -9,22 +9,22 @@
   const HC = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
   const FIELDS = [
     ['Découpe'],
-    { k: 'spacing', l: 'Espacement entre pièces', u: 'mm', min: 0, step: 0.5 },
-    { k: 'margin', l: 'Marge au bord de tôle', u: 'mm', min: 0, step: 0.5 },
-    { k: 'rotations', l: 'Rotations', o: [[1, 'Aucune (0°)'], [2, '0° / 180°'], [4, 'Pas de 90°'], [8, 'Pas de 45°'], [12, 'Pas de 30°'], [24, 'Pas de 15°']] },
-    { k: 'mirror', l: 'Retournement (miroir) autorisé', c: 1 },
-    { k: 'holes', l: 'Placer des pièces dans les trous', c: 1 },
-    { k: 'strategy', l: 'Compactage', o: [['left', 'Vers la gauche (chute à droite)'], ['bottom', 'Vers le bas (chute en haut)'], ['box', 'Boîte englobante minimale']] },
-    { k: 'tol', l: 'Tolérance géométrique', u: 'mm', min: 0.01, step: 0.05, h: 'Écart max. des courbes discrétisées. Plus grand = plus rapide, un peu moins dense.' },
+    { k: 'spacing', l: 'Espacement entre pièces', u: 'mm', min: 0, step: 0.5, t: "Distance minimale entre deux contours. Doit couvrir la saignée (kerf) + une sécurité thermique. Repères : laser 1–3 mm · jet d'eau 2–4 mm · plasma 4–8 mm · oxycoupage ≥ 10 mm." },
+    { k: 'margin', l: 'Marge au bord de tôle', u: 'mm', min: 0, step: 0.5, t: 'Bande inutilisable au bord de la tôle : bridage, rive cisaillée ou oxydée, amorçage. Ne s\'applique pas entre pièces. Typique : 5–10 mm.' },
+    { k: 'rotations', l: 'Rotations', o: [[1, 'Aucune (0°)'], [2, '0° / 180°'], [4, 'Pas de 90°'], [8, 'Pas de 45°'], [12, 'Pas de 30°'], [24, 'Pas de 15°'], [0, 'Libre (tout angle)']], t: 'Angles testés pour chaque pièce. Plus d\'angles = calepinage plus dense mais calcul plus long. « Libre » : n\'importe quel angle, affiné par l\'algorithme (convergence plus lente, laisser tourner plus longtemps). Les pièces réglées « 0/180° » ou « Fixe » restent contraintes.' },
+    { k: 'mirror', l: 'Retournement (miroir) autorisé', c: 1, t: 'Autorise la pièce retournée (symétrique). À désactiver si une face compte : inox brossé, tôle filmée ou prélaquée, gravure, sens de pliage imposé.' },
+    { k: 'holes', l: 'Placer des pièces dans les trous', c: 1, t: 'Autorise les petites pièces dans les découpes intérieures des grandes (trous, lumières, évidements). Gain matière, calcul un peu plus long.' },
+    { k: 'strategy', l: 'Compactage', o: [['left', 'Vers la gauche (chute à droite)'], ['bottom', 'Vers le bas (chute en haut)'], ['box', 'Boîte englobante minimale']], t: 'Sens de tassement des pièces. Gauche : chute réutilisable à droite sur toute la hauteur. Bas : chute en haut sur toute la largeur. Boîte : minimise le rectangle occupé (chute en L, moins réutilisable).' },
+    { k: 'tol', l: 'Tolérance géométrique', u: 'mm', min: 0.01, step: 0.05, t: 'Écart max. entre les courbes réelles et les segments utilisés pour le calcul. L\'écart est compensé (aucune collision possible), mais les pièces courbes peuvent être écartées jusqu\'à 2 × cette valeur en plus. Plus grand = plus rapide. Conseillé : 0,1–0,3 mm. L\'export reste exact (arcs d\'origine).' },
     ['Optimisation'],
-    { k: 'pop', l: 'Population', min: 4, max: 60, step: 1 },
-    { k: 'mut', l: 'Taux de mutation', u: '%', min: 1, max: 50, step: 1 },
-    { k: 'threads', l: 'Threads de calcul', o: [[0, 'Auto (' + HC + ')']].concat([1, 2, 3, 4, 6, 8, 12, 16].map(n => [n, String(n)])) },
-    { k: 'stopAfter', l: 'Arrêt auto. sans amélioration', u: 's', min: 0, step: 5, h: '0 = jamais' },
+    { k: 'pop', l: 'Population', min: 4, max: 60, step: 1, t: 'Nombre de solutions candidates par génération (algorithme génétique). Plus grand = exploration plus large mais progression plus lente. Conseillé : 10–20.' },
+    { k: 'mut', l: 'Taux de mutation', u: '%', min: 1, max: 50, step: 1, t: 'Probabilité de modifier chaque pièce de la séquence (ordre, angle, miroir) entre deux générations. Faible = affine la meilleure solution ; élevé = explore davantage. Conseillé : 5–20 %.' },
+    { k: 'threads', l: 'Threads de calcul', o: [[0, 'Auto (' + HC + ')']].concat([1, 2, 3, 4, 6, 8, 12, 16].map(n => [n, String(n)])), t: 'Nombre de cœurs processeur utilisés en parallèle. Auto = cœurs − 1, pour garder la machine réactive.' },
+    { k: 'stopAfter', l: 'Arrêt auto. sans amélioration', u: 's', min: 0, step: 5, h: '0 = jamais', t: 'Arrête le calcul si aucune meilleure solution n\'est trouvée pendant cette durée. 0 = jamais (arrêt manuel). En rotation libre, prévoir 90 s ou plus.' },
     ['Import'],
-    { k: 'joinTol', l: 'Tolérance de jonction des segments', u: 'mm', min: 0.001, step: 0.01 },
-    { k: 'svgScale', l: 'Échelle SVG', o: [['auto', 'Auto (width / viewBox)'], ['96', '1 px = 1/96 po (Inkscape, Illustrator)'], ['72', '1 px = 1/72 po (anciens logiciels)'], ['1', '1 unité = 1 mm']] },
-    { k: 'dedupe', l: 'Regrouper les pièces identiques', c: 1 },
+    { k: 'joinTol', l: 'Tolérance de jonction des segments', u: 'mm', min: 0.001, step: 0.01, t: 'Distance max. entre deux extrémités pour les considérer reliées et fermer un contour à l\'import DXF/SVG. Augmenter (0,1–0,5 mm) si des contours sont signalés « ouverts ».' },
+    { k: 'svgScale', l: 'Échelle SVG', o: [['auto', 'Auto (width / viewBox)'], ['96', '1 px = 1/96 po (Inkscape, Illustrator)'], ['72', '1 px = 1/72 po (anciens logiciels)'], ['1', '1 unité = 1 mm']], t: 'Conversion des unités SVG en mm. Auto : d\'après width/height (mm, in…) et viewBox. 96 dpi : Inkscape, Illustrator récents. 72 dpi : anciens logiciels. 1 unité = 1 mm : exports CAO.' },
+    { k: 'dedupe', l: 'Regrouper les pièces identiques', c: 1, t: 'À l\'import, fusionne les contours identiques d\'un même fichier en une seule référence avec quantité. Désactiver pour garder chaque contour séparé.' },
   ];
 
   let state = { shapes: [], sheets: [], cfg: { ...DEF } };
@@ -39,7 +39,22 @@
     saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(projectData())); } catch (e) { /* stockage indisponible */ } }, 400);
   }
   function projectData() {
-    return { app: 'calepineur', version: 1, cfg: state.cfg, shapes: state.shapes.map(s => ({ name: s.name, qty: s.qty, rot: s.rot, contours: s.contours })), sheets: state.sheets.map(s => ({ kind: s.kind, name: s.name, w: s.w, h: s.h, qty: s.qty, contours: s.contours })) };
+    const b = N.best, layout = b ? { manual: !!b.manual, sheets: b.res.sheets.map(sh => ({ ti: sh.ti, parts: sh.parts.map(({ k, si, m, a, x, y }) => ({ k, si, m, a, x, y })) })), unplaced: b.res.unplaced } : null;
+    return { app: 'calepineur', version: 1, cfg: state.cfg, shapes: state.shapes.map(s => ({ name: s.name, qty: s.qty, rot: s.rot, contours: s.contours })), sheets: state.sheets.map(s => ({ kind: s.kind, name: s.name, w: s.w, h: s.h, qty: s.qty, contours: s.contours })), layout };
+  }
+  // disposition enregistrée (auto ou manuelle) : rechargée si elle correspond toujours aux pièces et tôles
+  function restoreLayout(l) {
+    if (!l || !Array.isArray(l.sheets) || !Array.isArray(l.unplaced)) return;
+    const b = buildJob(true);
+    if (!b) return;
+    const inst = b.job.inst, seen = new Set();
+    const okK = (k, si) => Number.isInteger(k) && k >= 0 && k < inst.length && !seen.has(k) && (si === undefined || inst[k] === si) && seen.add(k);
+    const ok = l.sheets.every(sh => b.refs.sheets[sh.ti] && Array.isArray(sh.parts) && sh.parts.every(p => okK(p.k, p.si) && [p.a, p.x, p.y].every(Number.isFinite)))
+      && l.unplaced.every(k => okK(k)) && seen.size === inst.length;
+    if (!ok) return;
+    N.job = b.job; N.refs = b.refs; N.dom = b.dom; N.hist = []; N.autoBest = null; N.stale = false;
+    N.best = { res: { sheets: l.sheets, unplaced: l.unplaced }, refs: b.refs, manual: !!l.manual };
+    editor.score(N.best);
   }
   function loadProject(d) {
     if (!d || d.app !== 'calepineur') throw new Error('Fichier projet non reconnu');
@@ -131,8 +146,9 @@
   }
   function fitsAnySheet(s) {
     const c = state.cfg, d = Math.min(s.w, s.h), D = Math.max(s.w, s.h);
-    return state.sheets.some(sh => { const W = sh.w - 2 * c.margin, H = sh.h - 2 * c.margin; return s.rot === 'none' ? s.w <= W + 1e-6 && s.h <= H + 1e-6 : (D <= Math.max(W, H) + 1e-6 && d <= Math.min(W, H) + 1e-6) || c.rotations > 4; });
+    return state.sheets.some(sh => { const W = sh.w - 2 * c.margin, H = sh.h - 2 * c.margin; return s.rot === 'none' ? s.w <= W + 1e-6 && s.h <= H + 1e-6 : (D <= Math.max(W, H) + 1e-6 && d <= Math.min(W, H) + 1e-6) || c.rotations > 4 || !c.rotations; });
   }
+  const ROT_TIP = 'Orientation autorisée pour cette pièce. Auto : angles de Réglages → Rotations (tout angle si « Libre »), miroir si autorisé. 0/180° : respecte le sens du fil / laminage. Fixe : orientation du fichier, sans rotation ni miroir.';
   function renderParts() {
     const L = $('#partList');
     if (!state.shapes.length) {
@@ -141,9 +157,9 @@
       L.innerHTML = state.shapes.map(s => `<div class="part" data-id="${s.id}">
         <div class="th">${thumb(s)}</div>
         <div class="pi"><input class="nm" value="${esc(s.name)}" aria-label="Nom"><span class="dim">${fmt(s.w, 1)} × ${fmt(s.h, 1)} mm${s.holes ? ` · ${s.holes} trou${s.holes > 1 ? 's' : ''}` : ''}${fitsAnySheet(s) ? '' : ' · <b class="warn">trop grande</b>'}</span></div>
-        <label class="q"><span>Qté</span><input type="number" class="qty" min="0" step="1" value="${s.qty}"></label>
-        <select class="rot" aria-label="Rotation" title="Rotation autorisée"><option value="all"${s.rot === 'all' ? ' selected' : ''}>Libre</option><option value="180"${s.rot === '180' ? ' selected' : ''}>0/180°</option><option value="none"${s.rot === 'none' ? ' selected' : ''}>Fixe</option></select>
-        <button class="del" title="Supprimer" aria-label="Supprimer">×</button></div>`).join('');
+        <label class="q" data-tip="Quantité à découper (0 = ignorée)"><span>Qté</span><input type="number" class="qty" min="0" step="1" value="${s.qty}"></label>
+        <select class="rot" aria-label="Rotation" data-tip="${esc(ROT_TIP)}"><option value="all"${s.rot === 'all' ? ' selected' : ''}>Auto</option><option value="180"${s.rot === '180' ? ' selected' : ''}>0/180°</option><option value="none"${s.rot === 'none' ? ' selected' : ''}>Fixe</option></select>
+        <button class="del" data-tip="Supprimer la référence" aria-label="Supprimer">×</button></div>`).join('');
     }
     const n = state.shapes.reduce((a, s) => a + s.qty, 0), A = state.shapes.reduce((a, s) => a + s.qty * s.area, 0);
     $('#nParts').textContent = n ? n : '';
@@ -156,17 +172,17 @@
       ${s.kind === 'rect'
         ? `<label class="d"><input type="number" class="sw" min="1" step="1" value="${s.w}" aria-label="Largeur"></label><span class="x">×</span><label class="d"><input type="number" class="sh" min="1" step="1" value="${s.h}" aria-label="Hauteur"></label><span class="u">mm</span>`
         : `<span class="pn">${esc(s.name)}<small>${fmt(s.w, 0)} × ${fmt(s.h, 0)} mm · chute</small></span>`}
-      <label class="q"><span>Qté</span><input type="number" class="sq" min="0" step="1" value="${s.qty || ''}" placeholder="∞"></label>
-      <button class="up" title="Monter" aria-label="Monter"${i ? '' : ' disabled'}>↑</button>
-      <button class="del" title="Supprimer" aria-label="Supprimer">×</button></div>`).join('') || '<p class="empty">Aucune tôle.</p>';
+      <label class="q" data-tip="Nombre de tôles disponibles dans ce format. Vide = illimité."><span>Qté</span><input type="number" class="sq" min="0" step="1" value="${s.qty || ''}" placeholder="∞"></label>
+      <button class="up" data-tip="Utiliser ce format en priorité (ordre de consommation)" aria-label="Monter"${i ? '' : ' disabled'}>↑</button>
+      <button class="del" data-tip="Supprimer ce format" aria-label="Supprimer">×</button></div>`).join('') || '<p class="empty">Aucune tôle.</p>';
   }
   function renderCfg() {
     $('#cfgForm').innerHTML = FIELDS.map(f => {
       if (Array.isArray(f)) return `<h3>${f[0]}</h3>`;
-      const v = state.cfg[f.k];
-      if (f.c) return `<label class="chk"><input type="checkbox" data-k="${f.k}"${v ? ' checked' : ''}><span>${f.l}</span></label>`;
-      if (f.o) return `<label class="fld"><span>${f.l}</span><select data-k="${f.k}">${f.o.map(([val, t]) => `<option value="${val}"${String(val) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-      return `<label class="fld"><span>${f.l}${f.h ? `<small>${f.h}</small>` : ''}</span><span class="in"><input type="number" data-k="${f.k}" value="${v}" min="${f.min}"${f.max ? ` max="${f.max}"` : ''} step="${f.step}">${f.u ? `<i>${f.u}</i>` : ''}</span></label>`;
+      const v = state.cfg[f.k], tip = f.t ? ` data-tip="${esc(f.t)}"` : '', q = f.t ? '<i class="qm" aria-hidden="true">?</i>' : '';
+      if (f.c) return `<label class="chk"${tip}><input type="checkbox" data-k="${f.k}"${v ? ' checked' : ''}><span>${f.l}${q}</span></label>`;
+      if (f.o) return `<label class="fld"${tip}><span>${f.l}${q}</span><select data-k="${f.k}">${f.o.map(([val, t]) => `<option value="${val}"${String(val) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+      return `<label class="fld"${tip}><span>${f.l}${q}${f.h ? `<small>${f.h}</small>` : ''}</span><span class="in"><input type="number" data-k="${f.k}" value="${v}" min="${f.min}"${f.max ? ` max="${f.max}"` : ''} step="${f.step}">${f.u ? `<i>${f.u}</i>` : ''}</span></label>`;
     }).join('');
   }
 
@@ -246,37 +262,75 @@
   });
 
   // ---------------------------------------------------------------- algorithme génétique
-  const N = { running: false, workers: [], pop: [], gen: 0, evals: 0, best: null, seen: new Map(), t0: 0, tImp: 0, hist: [], job: null, refs: null, timer: 0, errors: 0, stale: false };
-  function buildJob() {
+  const N = { running: false, workers: [], pop: [], gen: 0, evals: 0, best: null, autoBest: null, seen: new Map(), t0: 0, tImp: 0, hist: [], job: null, refs: null, dom: null, timer: 0, errors: 0, stale: false };
+  const normA = a => Math.round((((a % 360) + 360) % 360) * 100) / 100;
+  // angles (0–90°) alignant une arête de l'enveloppe convexe sur l'axe X, classés par aire de boîte englobante
+  function hullAngles(fl) {
+    const P = [];
+    for (let i = 0; i < fl.length; i += 2) P.push([fl[i], fl[i + 1]]);
+    P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    const H = lo.slice(0, -1).concat(up.slice(0, -1)), sc = [];
+    for (let i = 0; i < H.length; i++) {
+      const a = H[i], b = H[(i + 1) % H.length], th = -Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(th), s = Math.sin(th);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of H) { const x = p[0] * c - p[1] * s, y = p[0] * s + p[1] * c; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      sc.push({ a: normA(th * 180 / Math.PI) % 90, ar: (x1 - x0) * (y1 - y0) });
+    }
+    sc.sort((p, q) => p.ar - q.ar);
+    const out = [];
+    for (const o of sc) { const a = Math.round(o.a * 100) / 100; if (a > 0.05 && a < 89.95 && !out.some(r => Math.abs(r - a) < 0.5)) out.push(a); if (out.length >= 3) break; }
+    return out;
+  }
+  function buildJob(silent) {
     const c = state.cfg;
     const shapes = state.shapes.filter(s => s.qty > 0);
     const sheets = state.sheets.filter(s => s.w > 0 && s.h > 0);
-    if (!shapes.length) { toast('Aucune pièce à placer', true); return null; }
-    if (!sheets.length) { toast('Ajoutez au moins une tôle', true); return null; }
-    const R = Math.max(1, c.rotations), all = Array.from({ length: R }, (_, i) => Math.round(i * 360 / R * 1e6) / 1e6);
-    const jShapes = [], variants = [], inst = [];
+    if (!shapes.length) { if (!silent) toast('Aucune pièce à placer', true); return null; }
+    if (!sheets.length) { if (!silent) toast('Ajoutez au moins une tôle', true); return null; }
+    const R = c.rotations, all = R > 0 ? Array.from({ length: R }, (_, i) => Math.round(i * 360 / R * 1e6) / 1e6) : null;
+    const jShapes = [], dom = [], inst = [];
     const t = c.tol / 2;
     shapes.forEach((s, j) => {
-      jShapes.push({ polys: s.contours.map(ct => Geo.rdp(Geo.flatten({ pts: ct }, t), t)), area: s.area });
-      let angs = s.rot === 'none' ? [0] : s.rot === '180' ? all.filter(a => a === 0 || a === 180) : all;
-      if (s.rot === '180' && R === 1) angs = [0];
-      const vs = angs.map(a => ({ a, m: false }));
-      if (c.mirror && s.rot === 'all') angs.forEach(a => vs.push({ a, m: true }));
-      variants.push(vs);
+      const polys = s.contours.map(ct => Geo.rdp(Geo.flatten({ pts: ct }, t), t));
+      jShapes.push({ polys, area: s.area });
+      // domaine d'angles : liste discrète, ou null = libre (candidats + mutation continue)
+      if (s.rot === 'none') dom.push({ list: [0], mir: false });
+      else if (s.rot === '180') dom.push({ list: R === 1 ? [0] : [0, 180], mir: false });
+      else if (all) dom.push({ list: all, mir: c.mirror });
+      else {
+        const cand = [0, 90, 180, 270];
+        for (const a of hullAngles(polys[0])) for (let q = 0; q < 4; q++) cand.push(normA(a + q * 90));
+        dom.push({ list: null, cand, mir: c.mirror });
+      }
       for (let q = 0; q < s.qty; q++) inst.push(j);
     });
     const jSheets = sheets.map(s => (s.kind === 'rect'
       ? { kind: 'rect', w: s.w, h: s.h, qty: s.qty, area: s.w * s.h }
       : { kind: 'poly', polys: s.contours.map(ct => Geo.flatten({ pts: ct }, t)), w: s.w, h: s.h, qty: s.qty, area: s.area }));
-    return { job: { cfg: { spacing: c.spacing, margin: c.margin, tol: c.tol, holes: c.holes, strategy: c.strategy }, shapes: jShapes, variants, inst, sheets: jSheets }, refs: { shapes, sheets, cfg: { ...c } } };
+    return { job: { cfg: { spacing: c.spacing, margin: c.margin, tol: c.tol, holes: c.holes, strategy: c.strategy }, shapes: jShapes, inst, sheets: jSheets }, refs: { shapes, sheets, cfg: { ...c } }, dom };
   }
-  const keyOf = g => g.map(([k, v]) => N.job.inst[k] + '.' + v).join(',');
-  const randVar = k => Math.floor(Math.random() * N.job.variants[N.job.inst[k]].length);
-  function mutate(g) {
-    const c = g.map(x => x.slice()), r = state.cfg.mut / 100;
+  // gène = [instance, angle °, miroir 0/1]
+  const keyOf = g => g.map(([k, a, m]) => N.job.inst[k] + '.' + a + (m ? 'm' : '')).join(',');
+  function randAngle(k, cur) {
+    const d = N.dom[N.job.inst[k]];
+    if (d.list) return d.list[Math.floor(Math.random() * d.list.length)];
+    const r = Math.random();
+    if (r < 0.5) return d.cand[Math.floor(Math.random() * d.cand.length)];
+    if (r < 0.85) return normA(cur + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 15)));
+    return Math.floor(Math.random() * 360);
+  }
+  function mutate(g, rate) {
+    const c = g.map(x => x.slice()), r = rate !== undefined ? rate : state.cfg.mut / 100;
     for (let i = 0; i < c.length; i++) {
       if (Math.random() < r && i + 1 < c.length) { const t = c[i]; c[i] = c[i + 1]; c[i + 1] = t; }
-      if (Math.random() < r) c[i][1] = randVar(c[i][0]);
+      if (Math.random() < r) {
+        c[i][1] = randAngle(c[i][0], c[i][1]);
+        if (N.dom[N.job.inst[c[i][0]]].mir && Math.random() < 0.5) c[i][2] = c[i][2] ? 0 : 1;
+      }
     }
     return c;
   }
@@ -353,18 +407,21 @@
     }
     dispatch();
   }
+  const threads = () => state.cfg.threads || HC;
+  const workerURL = () => URL.createObjectURL(new Blob([$('#worker-src').textContent], { type: 'text/javascript' }));
   function start() {
+    if (N.best && N.best.manual && !confirm('Le placement manuel en cours sera remplacé par un nouveau calcul. Continuer ?')) return;
+    if (editor.isOpen()) editor.close();
     const b = buildJob();
     if (!b) return;
     stop(true);
-    N.job = b.job; N.refs = b.refs; N.best = null; N.hist = []; N.seen = new Map(); N.gen = 0; N.evals = 0; N.errors = 0; N.stale = false;
+    N.job = b.job; N.refs = b.refs; N.dom = b.dom; N.best = null; N.autoBest = null; N.hist = []; N.seen = new Map(); N.gen = 0; N.evals = 0; N.errors = 0; N.stale = false;
     const order = N.job.inst.map((_, k) => k).sort((a, b) => N.job.shapes[N.job.inst[b]].area - N.job.shapes[N.job.inst[a]].area);
-    const adam = order.map(k => [k, 0]);
+    const adam = order.map(k => [k, 0, 0]);
     N.pop = [{ g: adam }];
     while (N.pop.length < state.cfg.pop) N.pop.push({ g: mutate(adam) });
-    const src = $('#worker-src').textContent;
-    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    const n = state.cfg.threads || HC;
+    const url = workerURL();
+    const n = threads();
     N.running = true;
     for (let i = 0; i < n; i++) {
       const w = new Worker(url);
@@ -390,7 +447,28 @@
     $('#bStart').textContent = 'Lancer le calepinage';
     $('#bStart').classList.remove('run');
     document.body.classList.remove('running');
-    if (!silent) tick();
+    if (!silent) { tick(); persist(); }
+  }
+  // évaluation ponctuelle de séquences (complétion du placement manuel) sur des workers dédiés
+  function runBatch(tasks) {
+    return new Promise(resolve => {
+      const url = workerURL(), out = new Array(tasks.length).fill(null), ws = [];
+      let next = 0, done = 0, over = false;
+      const finish = () => { if (over) return; over = true; ws.forEach(w => w.terminate()); URL.revokeObjectURL(url); resolve(out); };
+      const feed = w => { if (next < tasks.length) { w.i = next++; w.postMessage(Object.assign({ type: 'eval' }, tasks[w.i])); } };
+      for (let j = 0; j < Math.min(tasks.length, threads()); j++) {
+        const w = new Worker(url);
+        ws.push(w);
+        w.onmessage = e => {
+          const m = e.data;
+          if (m.type === 'ready') return feed(w);
+          if (m.type === 'result') out[w.i] = m; else console.error('Worker :', m.msg);
+          if (++done >= tasks.length) finish(); else feed(w);
+        };
+        w.onerror = e => { e.preventDefault(); console.error(e.message); finish(); };
+        w.postMessage({ type: 'init', job: N.job });
+      }
+    });
   }
   function tick() {
     const now = performance.now();
@@ -400,6 +478,7 @@
     renderStats();
   }
   function invalidate(clear) {
+    if (editor.isOpen()) editor.close();
     if (N.running) { stop(); toast('Paramètres modifiés : calcul arrêté'); }
     if (clear && N.best) { N.best = null; N.hist = []; renderResult(); }
     else if (N.best) { N.stale = true; renderStats(); }
@@ -414,10 +493,11 @@
     let body = st.kind === 'rect'
       ? `<rect class="plate" x="0" y="0" width="${W}" height="${H}"/>` + (mg > 0 ? `<rect class="mg" x="${mg}" y="${mg}" width="${Math.max(0, W - 2 * mg)}" height="${Math.max(0, H - 2 * mg)}"/>` : '')
       : `<path class="plate" fill-rule="evenodd" d="${pathD(disp(st))}"/>`;
-    for (const p of sh.parts) {
+    const bad = new Set(sh.bad || []);
+    sh.parts.forEach((p, i) => {
       const s = refs.shapes[p.si];
-      body += `<path d="${pathD(placedPolys(p, refs))}" fill="${s.color}" stroke="${s.color}" class="pt" fill-rule="evenodd"><title>${esc(s.name)}${p.a ? ' · ' + fmt(p.a, 1) + '°' : ''}${p.m ? ' · miroir' : ''}</title></path>`;
-    }
+      body += `<path d="${pathD(placedPolys(p, refs))}" fill="${s.color}" stroke="${s.color}" class="pt${bad.has(i) ? ' bad' : ''}" fill-rule="evenodd"><title>${esc(s.name)}${p.a ? ' · ' + fmt(p.a, 1) + '°' : ''}${p.m ? ' · miroir' : ''}</title></path>`;
+    });
     return `<svg viewBox="${-pad} ${-H - pad} ${W + 2 * pad} ${H + 2 * pad}" class="${big ? 'big' : ''}" role="img" aria-label="Tôle ${W} × ${H} mm"><g transform="scale(1,-1)">${body}</g></svg>`;
   }
   function sheetUtil(sh, refs) { const a = sh.parts.reduce((s, p) => s + refs.shapes[p.si].area, 0); return a / sheetArea(refs.sheets[sh.ti]); }
@@ -429,7 +509,7 @@
     V.innerHTML = res.sheets.map((sh, i) => {
       const st = refs.sheets[sh.ti];
       const rem = i === last && st.kind === 'rect' ? (refs.cfg.strategy === 'bottom' ? ` · chute ${fmt(st.w, 0)} × ${fmt(Math.max(0, st.h - sh.ey), 0)} mm` : refs.cfg.strategy === 'left' ? ` · chute ${fmt(Math.max(0, st.w - sh.ex), 0)} × ${fmt(st.h, 0)} mm` : '') : '';
-      return `<figure class="card" data-i="${i}"><figcaption><b>Tôle ${i + 1}</b><span>${st.kind === 'poly' ? esc(st.name) + ' · ' : ''}${fmt(st.w, 0)} × ${fmt(st.h, 0)} mm · ${sh.parts.length} pièce(s) · ${fmt(sheetUtil(sh, refs) * 100, 1)} %${rem}</span></figcaption>${sheetSVG(sh, refs)}</figure>`;
+      return `<figure class="card" data-i="${i}"><figcaption data-tip="${N.running ? 'Cliquer sur la tôle pour l\'agrandir' : 'Cliquer sur la tôle pour modifier le placement à la main'}"><b>Tôle ${i + 1}</b><span>${st.kind === 'poly' ? esc(st.name) + ' · ' : ''}${fmt(st.w, 0)} × ${fmt(st.h, 0)} mm · ${sh.parts.length} pièce(s) · ${fmt(sheetUtil(sh, refs) * 100, 1)} %${rem}${sh.conf && sh.conf.length ? ` · <em>${sh.conf.length} conflit(s)</em>` : ''}</span></figcaption>${sheetSVG(sh, refs)}</figure>`;
     }).join('') + (res.unplaced.length ? `<p class="unplaced">${res.unplaced.length} pièce(s) non placée(s) : ${esc(unplacedSummary(res, refs))}. Vérifiez les dimensions des tôles, les quantités disponibles ou les rotations autorisées.</p>` : '');
     renderStats();
   }
@@ -451,16 +531,22 @@
     const b = N.best, el = $('#stats');
     const t = N.running ? (performance.now() - N.t0) / 1000 : N.hist.length ? N.hist[N.hist.length - 1][0] : 0;
     const total = N.job ? N.job.inst.length : 0;
-    const cell = (l, v, s = '') => `<div class="st"><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+    const cell = (l, v, s = '', tip = '') => `<div class="st"${tip ? ` data-tip="${esc(tip)}"` : ''}><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
     if (!b) {
       el.innerHTML = cell('Remplissage', '—') + cell('Tôles', '—') + cell('Pièces placées', '—') + cell('Évaluations', N.running ? fmt(N.evals) : '—', N.running ? 'calcul des NFP…' : '') + spark();
       return;
     }
     const r = b.res, placed = total - r.unplaced.length;
-    el.innerHTML = cell('Remplissage', fmt(effUtil(r, b.refs) * 100, 1) + ' %', `hors chute finale · ${fmt(r.placedArea / r.usedArea * 100, 1)} % tôles entières`)
-      + cell('Tôles', fmt(r.sheets.length), sheetMix(r, b.refs))
-      + cell('Pièces placées', `${fmt(placed)}<i>/${fmt(total)}</i>`, r.unplaced.length ? `<em>${r.unplaced.length} non placée(s)</em>` : 'toutes placées')
-      + cell('Évaluations', fmt(N.evals), `génération ${N.gen + 1} · ${clock(t)}${N.running ? '' : ' · arrêté'}${N.stale ? ' · paramètres modifiés' : ''}`)
+    let last = cell('Évaluations', fmt(N.evals), `génération ${N.gen + 1} · ${clock(t)}${N.running ? '' : ' · arrêté'}${N.stale ? ' · paramètres modifiés' : ''}`, 'Nombre de dispositions calculées par l\'algorithme génétique.');
+    if (b.manual) {
+      let cmp = '';
+      if (N.autoBest) { const d = (effUtil(r, b.refs) - effUtil(N.autoBest.res, N.autoBest.refs)) * 100; cmp = ` · ${d >= 0 ? '+' : ''}${fmt(d, 1)} pt vs auto.`; }
+      last = cell('Placement', 'Manuel', (r.nConf ? `<em>${r.nConf} conflit(s)</em>` : 'aucun conflit') + cmp, 'Disposition modifiée à la main. Conflits = chevauchements, espacement insuffisant ou pièces hors marge.');
+    }
+    el.innerHTML = cell('Remplissage', fmt(effUtil(r, b.refs) * 100, 1) + ' %', `hors chute finale · ${fmt(r.placedArea / r.usedArea * 100, 1)} % tôles entières`, 'Surface des pièces / surface consommée : tôles pleines + partie utilisée de la dernière tôle (selon le sens de compactage). Le second chiffre rapporte aux tôles entières.')
+      + cell('Tôles', fmt(r.sheets.length), sheetMix(r, b.refs), 'Nombre et formats des tôles utilisées.')
+      + cell('Pièces placées', `${fmt(placed)}<i>/${fmt(total)}</i>`, r.unplaced.length ? `<em>${r.unplaced.length} non placée(s)</em>` : 'toutes placées', 'Pièces posées / pièces demandées.')
+      + last
       + spark();
   }
   // surface consommée : tôles pleines + zone utilisée de la dernière (selon le sens de compactage)
@@ -482,13 +568,13 @@
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function spark() {
     const h = N.hist;
-    if (h.length < 2) return '<div class="st spark"><span>Progression</span><svg viewBox="0 0 120 36"></svg></div>';
+    if (h.length < 2) return '<div class="st spark" data-tip="Évolution du meilleur résultat au cours du calcul"><span>Progression</span><svg viewBox="0 0 120 36"></svg></div>';
     const T = Math.max(h[h.length - 1][0], N.running ? (performance.now() - N.t0) / 1000 : 0) || 1;
     const f0 = h[0][1], rg = f0 - h[h.length - 1][1] || 1;
     let d = '';
     h.forEach(([t, f], i) => { const x = (t / T) * 118 + 1, y = 33 - ((f0 - f) / rg) * 30; d += (i ? `H${x.toFixed(1)}V` : `M${x.toFixed(1)} `) + y.toFixed(1); });
     d += `H119`;
-    return `<div class="st spark"><span>Progression</span><svg viewBox="0 0 120 36" preserveAspectRatio="none"><path d="${d}" vector-effect="non-scaling-stroke"/></svg></div>`;
+    return `<div class="st spark" data-tip="Évolution du meilleur résultat au cours du calcul"><span>Progression</span><svg viewBox="0 0 120 36" preserveAspectRatio="none"><path d="${d}" vector-effect="non-scaling-stroke"/></svg></div>`;
   }
 
   // ---------------------------------------------------------------- loupe (zoom / panoramique)
@@ -496,6 +582,7 @@
     const card = e.target.closest('.card');
     if (!card || !N.best) return;
     const i = +card.dataset.i, sh = N.best.res.sheets[i];
+    if (!N.running) { hideTip(); editor.open(i); return; }
     $('#ltitle').textContent = [...card.querySelectorAll('figcaption > *')].map(x => x.textContent).join(' · ');
     $('#lbody').innerHTML = sheetSVG(sh, N.best.refs, true);
     $('#loupe').hidden = false;
@@ -565,6 +652,7 @@
   function placedContours(p, refs, dx, dy) { return refs.shapes[p.si].contours.map(c => Geo.xformContour(c, p.a, p.m, p.x + dx, p.y + dy)); }
   function exportDXF() {
     if (!N.best) return toast('Aucun résultat à exporter', true);
+    if (!exportOK()) return;
     const { res, refs } = N.best, o = [];
     const g = (c, v) => o.push(c, v);
     const poly = (pts, layer) => {
@@ -587,6 +675,10 @@
     g(0, 'ENDSEC'); g(0, 'EOF');
     saveFile('calepinage.dxf', o.join('\n') + '\n');
   }
+  function exportOK() {
+    const r = N.best.res;
+    return !r.nConf || confirm(`${r.nConf} conflit(s) de placement (chevauchement, espacement ou marge). Exporter quand même ?`);
+  }
   function svgD(pts) {
     const n = pts.length;
     let d = `M${f4(pts[0].x)} ${f4(pts[0].y)}`;
@@ -598,6 +690,7 @@
   }
   function exportSVG() {
     if (!N.best) return toast('Aucun résultat à exporter', true);
+    if (!exportOK()) return;
     const { res, refs } = N.best, gap = 50, L = layoutSheets(res, refs, gap, 'y');
     const W = Math.max(...L.map(l => l.st.w)), H = L.reduce((a, l) => a + l.st.h, 0) + gap * (L.length - 1);
     let s = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f4(W)}mm" height="${f4(H)}mm" viewBox="0 0 ${f4(W)} ${f4(H)}">\n`;
@@ -627,9 +720,48 @@
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    try { stop(); loadProject(JSON.parse(await readFile(f))); invalidate(true); renderAll(); persist(); toast('Projet chargé'); } catch (err) { toast(err.message, true); }
+    try { stop(); if (editor.isOpen()) editor.close(); const d = JSON.parse(await readFile(f)); loadProject(d); invalidate(true); restoreLayout(d.layout); renderAll(); persist(); toast('Projet chargé'); } catch (err) { toast(err.message, true); }
   });
   $('#bStart').addEventListener('click', () => (N.running ? stop() : start()));
+  $('#bManual').addEventListener('click', () => { hideTip(); editor.open(0); });
+
+  // ---------------------------------------------------------------- placement manuel
+  function prepare() {
+    if (N.running) { stop(); toast('Calcul arrêté : passage en placement manuel'); }
+    if (N.best && !N.best.manual) { N.autoBest = N.best; N.best = { res: JSON.parse(JSON.stringify(N.best.res)), refs: N.best.refs }; }
+    if (!N.best) {
+      const b = buildJob();
+      if (!b) return false;
+      N.job = b.job; N.refs = b.refs; N.dom = b.dom; N.hist = []; N.autoBest = null; N.stale = false; N.evals = 0; N.gen = 0;
+      N.best = { res: { sheets: [{ ti: 0, parts: [] }], unplaced: N.job.inst.map((_, k) => k) }, refs: N.refs };
+    }
+    return true;
+  }
+  const editor = createEditor({ $, esc, fmt, toast, disp, pathD, thumb, sheetArea, sheetUtil, effUtil, N, prepare, mutate, threads, runBatch,
+    changed: () => { scheduleRender(); persist(); }, closed: () => renderResult() });
+
+  // ---------------------------------------------------------------- bulles d'aide (survol / focus clavier)
+  const tipEl = document.createElement('div');
+  tipEl.id = 'tip'; tipEl.setAttribute('role', 'tooltip');
+  document.body.appendChild(tipEl);
+  let tipT = 0, tipFor = null;
+  function hideTip() { clearTimeout(tipT); tipFor = null; tipEl.classList.remove('show'); }
+  function showTip(el) {
+    if (!el.isConnected || !el.dataset.tip) return;
+    tipEl.textContent = el.dataset.tip;
+    tipEl.classList.add('show');
+    const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect(), m = 8;
+    let x = Math.min(Math.max(m, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - m), y = r.bottom + 8;
+    if (y + t.height > innerHeight - m) y = Math.max(m, r.top - t.height - 8);
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  }
+  function armTip(el, delay) { if (el === tipFor) return; hideTip(); if (!el) return; tipFor = el; tipT = setTimeout(() => showTip(el), delay); }
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') armTip(e.target.closest('[data-tip]'), 450); });
+  document.addEventListener('pointerdown', hideTip);
+  document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el && e.target.matches(':focus-visible')) armTip(el, 150); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); }, true);
+  addEventListener('scroll', hideTip, true);
 
   // ---------------------------------------------------------------- toasts / init
   let toastT = 0;
@@ -641,7 +773,7 @@
   }
   function renderAll() { renderParts(); renderSheets(); renderCfg(); renderResult(); renderStats(); }
   let first = false;
-  try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d) loadProject(d); else first = true; } catch (e) { first = true; }
+  try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d) { loadProject(d); restoreLayout(d.layout); } else first = true; } catch (e) { first = true; }
   if (first || (!state.shapes.length && !state.sheets.length)) demo();
   renderAll();
   if (first) setTimeout(start, 400);

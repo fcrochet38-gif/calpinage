@@ -17,15 +17,19 @@ Windows 10 / 11 64 bits. L'exécutable n'est pas signé : au premier lancement, 
 ## Fonctions
 
 - **Moteur** : No-Fit Polygons par sommes de Minkowski (décomposition convexe + Clipper), placement gravitaire, algorithme génétique (ordre, rotation, miroir) parallélisé sur tous les cœurs.
-- **Pièces dans les trous**, chutes polygonales avec défauts, espacement entre pièces, marge au bord, rotations globales (0° à pas de 15°) et par pièce (libre / 0-180° sens du fil / fixe), stock multi-formats consommé dans l'ordre.
+- **Pièces dans les trous**, chutes polygonales avec défauts, espacement entre pièces, marge au bord, rotations globales (0°, pas de 90/45/30/15° ou **rotation libre** à tout angle) et par pièce (auto / 0-180° sens du fil / fixe), stock multi-formats consommé dans l'ordre.
 - **Import DXF ASCII** : LINE, ARC, CIRCLE, LWPOLYLINE / POLYLINE (bulges), SPLINE, ELLIPSE, INSERT (blocs, échelles, rotations), OCS miroir, `$INSUNITS`, assemblage automatique des segments en contours, regroupement des pièces identiques.
 - **Import SVG** : path, rect, circle, ellipse, polygon, polyline, line, use, transform ; échelle auto (width/viewBox) ou 96 / 72 dpi / 1 unité = 1 mm.
 - **Export** : DXF R12 (arcs et cercles conservés, calques `TOLE` / `PIECES`), SVG en mm, nomenclature CSV par tôle, projet JSON.
+- **Placement manuel** : glisser-déposer, rotation ±90° / ±1° / angle saisi, miroir, positionnement X/Y au mm, poussée jusqu'au contact, annuler/rétablir, réserve de pièces non placées, ajout/retrait de tôles. **Évaluation en direct** : remplissage, chute restante, comparaison au calcul automatique, détection des conflits (chevauchement, espacement insuffisant, hors marge). **Compléter automatiquement** : garde les pièces posées à la main et place le reste.
 - Indicateurs : remplissage hors chute finale et sur tôles entières, dimensions de la chute restante, arrêt automatique sans amélioration.
+- Bulles d'aide sur chaque réglage et bouton (survol ou focus clavier).
 
 ## Raccourcis
 
-`Ctrl+O` importer des pièces · `F5` lancer / arrêter · `Ctrl+E` export DXF · `Ctrl+S` enregistrer le projet · `Ctrl+Maj+O` ouvrir un projet · clic sur une tôle : loupe (molette = zoom, glisser = déplacer).
+`Ctrl+O` importer des pièces · `F5` lancer / arrêter · `F6` placement manuel · `Ctrl+E` export DXF · `Ctrl+S` enregistrer le projet · `Ctrl+Maj+O` ouvrir un projet · clic sur une tôle : placement manuel (loupe pendant le calcul).
+
+Placement manuel : glisser = déplacer · flèches = 1 mm (`Maj` 10 mm, `Alt` 0,1 mm) · `Ctrl`+flèche = pousser au contact · `R` / `Maj+R` = ±90° · `[` `]` = ±1° (`Maj` ±5°) · `M` = miroir · `Suppr` = retirer · `Ctrl+Z` / `Ctrl+Y` · molette = zoom · `Échap` = fermer.
 
 ## Publier une version
 

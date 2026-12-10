@@ -1,6 +1,6 @@
 {
   "name": "calepineur",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Calepinage / nesting automatique de pièces sur tôles (DXF, SVG) — application autonome",
   "main": "electron/main.js",
   "author": "fcrochet38-gif",

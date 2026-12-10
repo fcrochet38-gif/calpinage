@@ -51,7 +51,7 @@ for (const strategy of ['left', 'bottom', 'box']) {
   const t1 = Date.now();
   const counts = check(job, r, strategy);
   // second eval (cache chaud) avec rotations aléatoires
-  const g2 = genes.map(([k]) => [k, Math.floor(Math.random() * 4)]);
+  const g2 = genes.map(([k]) => [k, angles[Math.floor(Math.random() * 4)]]);
   const t2 = Date.now(); const r2 = eng.evaluate(g2); const t3 = Date.now();
   check(job, r2, strategy + '/rot');
   console.log(`${strategy}: tôles=${r.sheets.length} pièces/tôle=${counts} non placées=${r.unplaced.length} util=${(r.placedArea / r.usedArea * 100).toFixed(1)}% fit=${r.fitness.toFixed(0)} t=${t1 - t0}ms | rot: ${r2.sheets.length} tôles t=${t3 - t2}ms nfp=${eng.stats.nfp}`);
@@ -83,5 +83,26 @@ for (const strategy of ['left', 'bottom', 'box']) {
   check(job, r, 'hole');
   console.log('pièce-dans-trou :', r.unplaced.length === 0 ? 'OK' : 'ÉCHEC', JSON.stringify(r.sheets[0].parts.map(p => [p.x.toFixed(1), p.y.toFixed(1)])));
   if (r.unplaced.length) process.exit(1);
+}
+// rotation libre (angles quelconques) + miroir
+{
+  const job = makeJob('left', [{ kind: 'rect', w: 1000, h: 500, qty: 0, area: 500000 }]);
+  const eng = new NestEngine(job);
+  const g = genes.map(([k]) => [k, Math.round(Math.random() * 3600) / 10, Math.random() < 0.3 ? 1 : 0]);
+  const t0 = Date.now(); const r = eng.evaluate(g); const t1 = Date.now();
+  check(job, r, 'libre');
+  console.log(`libre: tôles=${r.sheets.length} non placées=${r.unplaced.length} t=${t1 - t0}ms nfp=${eng.stats.nfp}`);
+}
+// complétion autour de pièces posées à la main
+{
+  const job = makeJob('left', [{ kind: 'rect', w: 1000, h: 500, qty: 0, area: 500000 }]);
+  const eng = new NestEngine(job);
+  const fixedParts = [{ k: 0, si: inst[0], m: false, a: 30, x: 400, y: 200 }, { k: 4, si: inst[4], m: false, a: 0, x: 700, y: 50 }];
+  const rest = genes.filter(([k]) => k !== 0 && k !== 4);
+  const r = eng.fill([{ ti: 0, parts: fixedParts }], rest);
+  check(job, r, 'fill');
+  const kept = r.sheets[0].parts.slice(0, 2).every((p, i) => p.k === fixedParts[i].k && Math.abs(p.x - fixedParts[i].x) < 1e-6 && p.a === fixedParts[i].a);
+  console.log(`fill: pièces fixes conservées=${kept} tôle1=${r.sheets[0].parts.length} tôles=${r.sheets.length} non placées=${r.unplaced.length}`);
+  if (!kept || r.unplaced.length) process.exit(1);
 }
 console.log('TOUS LES TESTS OK');

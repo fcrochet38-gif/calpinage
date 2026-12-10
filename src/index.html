@@ -102,7 +102,7 @@ body.dragging .drop,body.dragging #tab-sheets{outline:3px solid var(--yel);outli
 body.running .st:first-child b{animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.55}}
 #view{padding:clamp(14px,2vw,28px);overflow:auto;flex:1;display:grid;gap:22px;align-content:start}
-.card{margin:0;cursor:zoom-in}
+.card{margin:0}
 .card figcaption{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
 .card figcaption b{font-size:17px}
 .card figcaption span{color:var(--mut);font-size:14px}
@@ -123,6 +123,59 @@ body.running .st:first-child b{animation:pulse 1.6s ease-in-out infinite}
 .lbar small{color:var(--mut)}
 #lbody{flex:1;min-height:0;position:relative}
 #lbody svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#tip{position:fixed;z-index:40;max-width:min(360px,calc(100vw - 16px));background:var(--ink);color:var(--bg);padding:9px 12px;border-radius:6px;font-size:13px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .12s;left:0;top:0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+#tip.show{opacity:1}
+.qm{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--plate-e);color:var(--mut);font-size:11px;font-style:normal;font-weight:700;margin-left:6px;vertical-align:1px;cursor:help}
+[data-tip]:hover>span>.qm,[data-tip]:hover>.qm{border-color:var(--ink);color:var(--ink)}
+.pt.bad{stroke:var(--warn)!important;stroke-width:2.4;fill:var(--warn)!important;fill-opacity:.38}
+.st em,.card figcaption em{font-style:normal;color:var(--warn);font-weight:600}
+.card{cursor:pointer}
+body.running .card{cursor:zoom-in}
+#editor{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+#editor[hidden]{display:none}
+.ebar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ebar .grp{display:flex}
+.ebar .grp>*{border-radius:0;margin-left:-1px}
+.ebar .grp>:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.ebar .grp>:last-child{border-radius:0 6px 6px 0}
+.etitle{font-size:17px;font-weight:800;margin-right:6px}
+.enav{display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);min-height:40px;font-weight:600;white-space:nowrap}
+#eStock{max-width:220px}
+.esp{flex:1}
+.ebody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px}
+#eCanvas{position:relative;min-height:0;background:var(--panel)}
+#eCanvas svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#eCanvas svg .pt[data-i]{cursor:move}
+#eCanvas svg.placing{cursor:crosshair}
+#eCanvas .pt.sel{stroke:var(--ink)!important;stroke-width:2.6;fill-opacity:.6}
+#eCanvas .pt.ghost{fill-opacity:.25;stroke-dasharray:6 4;pointer-events:none}
+.eempty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);margin:0}
+.eside{border-left:1px solid var(--line);overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:14px}
+.eside h4{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:700}
+.esel{margin:0 0 8px;font-weight:600}
+.etools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.etools button{flex:1;padding:0 8px;min-height:36px;white-space:nowrap}
+.enums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.enums label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px}
+.enums span{position:relative;display:block}
+.enums input{width:100%;min-height:36px;text-align:right;padding-right:30px;font-size:15px}
+.enums i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--mut);pointer-events:none}
+.erow{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+.erow span{color:var(--mut)}
+.erow b{text-align:right}
+.erow.ok b{color:light-dark(#1d7a3a,#7fd49a)}
+.erow.ko b{color:var(--warn)}
+.esum{font-size:13px;color:var(--mut);margin:0 0 6px}
+.eok{font-size:13px;color:var(--mut);margin:0}
+#eConf{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+.cf{text-align:left;min-height:32px;font-weight:500;font-size:13px;border-left:3px solid var(--warn)}
+#eBin{display:flex;flex-direction:column;gap:4px}
+.bin{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;min-height:42px;padding:0 8px;font-weight:500}
+.bin .th svg{width:30px;height:30px}
+.bin span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bin.on{border-color:var(--ink);background:var(--yel);color:#111}
+.ekeys{font-size:12px;color:var(--mut);margin:0;line-height:1.5}
+@media (max-width:900px){.ebody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42vh}.eside{border-left:0;border-top:1px solid var(--line)}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;max-width:min(640px,92vw);opacity:0;pointer-events:none;transition:.2s;z-index:30;font-size:14px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.warn{border-left:5px solid var(--warn)}
@@ -153,12 +206,13 @@ body.running .st:first-child b{animation:pulse 1.6s ease-in-out infinite}
     <b>Calepineur</b><span>calepinage automatique de pièces sur tôles</span>
   </div>
   <div class="acts">
-    <button id="bStart" class="primary">Lancer le calepinage</button>
+    <button id="bStart" class="primary" data-tip="Lance l'optimisation automatique (algorithme génétique). Recliquer pour arrêter.">Lancer le calepinage</button>
+    <button id="bManual" data-tip="Placer, déplacer, pivoter les pièces à la main, avec évaluation en direct. Part du résultat courant s'il existe.">Placement manuel</button>
     <div class="grp" role="group" aria-label="Exporter le résultat">
-      <button id="bExpDXF" title="Exporter les tôles calepinées en DXF (arcs conservés)">DXF</button><button id="bExpSVG" title="Exporter en SVG (mm)">SVG</button><button id="bExpCSV" title="Nomenclature par tôle (CSV)">CSV</button>
+      <button id="bExpDXF" data-tip="Exporter les tôles calepinées en DXF R12 (arcs conservés, calques TOLE / PIECES)">DXF</button><button id="bExpSVG" data-tip="Exporter en SVG (unités mm, arcs conservés)">SVG</button><button id="bExpCSV" data-tip="Nomenclature par tôle (CSV, séparateur ;)">CSV</button>
     </div>
     <div class="grp" role="group" aria-label="Projet">
-      <button id="bSave" title="Enregistrer le projet (.json)">Enregistrer</button><label class="btn" title="Ouvrir un projet (.json)">Ouvrir<input type="file" id="fProj" accept=".json,application/json" hidden></label>
+      <button id="bSave" data-tip="Enregistrer le projet (.json) : pièces, tôles, réglages et disposition">Enregistrer</button><label class="btn" data-tip="Ouvrir un projet (.json)">Ouvrir<input type="file" id="fProj" accept=".json,application/json" hidden></label>
     </div>
   </div>
 </header>
@@ -188,6 +242,43 @@ body.running .st:first-child b{animation:pulse 1.6s ease-in-out infinite}
   </section>
 </main>
 <div id="loupe" hidden><div class="lbar"><span id="ltitle"></span><small>molette : zoom · glisser : déplacer · double-clic : recadrer</small><button id="lclose">Fermer</button></div><div id="lbody"></div></div>
+<div id="editor" hidden role="dialog" aria-label="Placement manuel">
+  <div class="ebar">
+    <b class="etitle">Placement manuel</b>
+    <div class="grp"><button id="ePrev" data-tip="Tôle précédente (Page préc.)" aria-label="Tôle précédente">◀</button><span id="eSheet" class="enav"></span><button id="eNext" data-tip="Tôle suivante (Page suiv.)" aria-label="Tôle suivante">▶</button></div>
+    <div class="grp"><select id="eStock" aria-label="Format de tôle" data-tip="Format de la tôle à ajouter (quantités du stock respectées)"></select><button id="eAddSheet" data-tip="Ajouter une tôle vide de ce format">+ Tôle</button></div>
+    <button id="eDelSheet" data-tip="Retirer la tôle affichée : ses pièces retournent dans la réserve">Retirer la tôle</button>
+    <span class="esp"></span>
+    <div class="grp"><button id="eUndo" data-tip="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button><button id="eRedo" data-tip="Rétablir (Ctrl+Y)" aria-label="Rétablir">↷</button></div>
+    <button id="eReset" data-tip="Remplacer la disposition par le meilleur résultat du calcul automatique">Revenir au calcul auto</button>
+    <button id="eFill" class="primary" data-tip="Garde les pièces posées à la main et place automatiquement celles de la réserve (dans l'espace libre puis sur de nouvelles tôles)">Compléter automatiquement</button>
+    <button id="eClose" data-tip="Fermer (Échap). Les modifications sont conservées.">Fermer</button>
+  </div>
+  <div class="ebody">
+    <div id="eCanvas"></div>
+    <aside class="eside">
+      <section>
+        <h4>Pièce sélectionnée</h4>
+        <p id="eSel" class="esel"></p>
+        <div class="etools">
+          <button id="eRotL" data-tip="Pivoter de +90° (R) · [ : +1° · Maj+[ : +5°">⟲ 90°</button><button id="eRotR" data-tip="Pivoter de −90° (Maj+R) · ] : −1° · Maj+] : −5°">⟳ 90°</button><button id="eMir" data-tip="Retourner (miroir) (M) — si autorisé dans Réglages">Miroir</button><button id="eRem" data-tip="Remettre la pièce dans la réserve (Suppr)">Retirer</button>
+        </div>
+        <div class="enums">
+          <label data-tip="Angle absolu en degrés (sens trigonométrique). Valeur libre, ex. 37,5">Angle<span><input id="eAng" inputmode="decimal" autocomplete="off"><i>°</i></span></label>
+          <label data-tip="Position X du coin bas-gauche de l'encombrement, depuis le bord gauche de la tôle">X<span><input id="eX" inputmode="decimal" autocomplete="off"><i>mm</i></span></label>
+          <label data-tip="Position Y du coin bas-gauche de l'encombrement, depuis le bord bas de la tôle">Y<span><input id="eY" inputmode="decimal" autocomplete="off"><i>mm</i></span></label>
+        </div>
+        <div class="etools">
+          <button id="ePushL" data-tip="Pousser vers la gauche jusqu'au contact (Ctrl+←). Ctrl+→/↑ pour les autres sens.">⇤ Pousser</button><button id="ePushD" data-tip="Pousser vers le bas jusqu'au contact (Ctrl+↓)">⤓ Pousser</button>
+        </div>
+      </section>
+      <section><h4>Évaluation</h4><div id="eEval"></div></section>
+      <section><h4>Conflits</h4><div id="eConf"></div></section>
+      <section><h4>Réserve · pièces non placées</h4><div id="eBin"></div></section>
+      <p class="ekeys">Glisser : déplacer · Flèches : 1 mm (Maj 10, Alt 0,1) · Ctrl+flèche : pousser au contact · R / Maj+R : ±90° · [ ] : ±1° · M : miroir · Suppr : retirer · Ctrl+Z / Ctrl+Y · Molette : zoom · Glisser le fond : déplacer la vue · Double-clic fond : recadrer</p>
+    </aside>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <!--WORKER-->
 <!--APP-->
