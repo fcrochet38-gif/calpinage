@@ -4,7 +4,7 @@ Application Windows autonome de calepinage de pièces sur tôles, dans l'esprit 
 
 ## Télécharger
 
-Page [Releases](https://github.com/fcrochet38-gif/calpinage/releases/latest) :
+Page [Releases](https://github.com/fcrochet38-gif/calpinage/releases/latest), ou dernier build réussi dans [Actions](https://github.com/fcrochet38-gif/calpinage/actions/workflows/build.yml) → artefact `Calepineur-windows` (connecté à GitHub) :
 
 | Fichier | Usage |
 |---|---|
@@ -26,6 +26,12 @@ Windows 10 / 11 64 bits. L'exécutable n'est pas signé : au premier lancement, 
 ## Raccourcis
 
 `Ctrl+O` importer des pièces · `F5` lancer / arrêter · `Ctrl+E` export DXF · `Ctrl+S` enregistrer le projet · `Ctrl+Maj+O` ouvrir un projet · clic sur une tôle : loupe (molette = zoom, glisser = déplacer).
+
+## Publier une version
+
+1. Mettre à jour `version` dans `package.json`, pousser sur `main`.
+2. GitHub → *Releases* → *Draft a new release* → tag `vX.Y.Z` (créé sur `main`) → *Publish release*.
+3. Le workflow construit l'exe sur Windows, exécute le self-test et attache portable, installeur, zip et `SHA256SUMS.txt` à la release (≈ 11 min).
 
 ## Développement
 
