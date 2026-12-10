@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calepineur — nesting</title>
+<!--FONTS-->
+<style>
+/* VOICE  : outil d'atelier, sobre et exact — on lit des cotes, pas des slogans.
+   IDEA   : la table de découpe : tôles d'acier vues de dessus, pièces posées dessus.
+   PICTURE: les tôles calepinées elles-mêmes, grandes, au centre ; chiffres clés au-dessus.
+   COLOUR : blanc, encre noire, plans béton #d8d8d4, tôle acier, jaune sécurité #ffe600 sur l'action principale.
+   TYPE / LAYOUT : Hanken Grotesk ; panneau latéral (pièces, tôles, réglages) + plan de travail. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1a1a19);--panel:light-dark(#f1f1ee,#222220);--line:light-dark(#d8d8d4,#3a3a37);
+  --ink:light-dark(#151515,#ecebe6);--mut:light-dark(#5c5c57,#a4a39c);--yel:#ffe600;--warn:light-dark(#b42318,#ff8a7a);
+  --plate:light-dark(#cfd4d8,#3a4046);--plate-e:light-dark(#8a939a,#6d767d);--focus:light-dark(#0b5cc4,#7fb2ff);--field:light-dark(#ffffff,#1a1a19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--field);border-radius:6px;padding:0 14px;min-height:40px;font-weight:600}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--yel);color:#111;border-color:#111}
+button.primary.run{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+input,select{background:var(--field);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:0 10px;font-size:16px}
+input[type=number]{width:100%;text-align:right}
+.top{display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:34px;height:34px;flex:none}
+.brand b{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.brand span{color:var(--mut);font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acts .grp{display:flex;gap:0}
+.acts .grp button{border-radius:0;margin-left:-1px}
+.acts .grp button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.acts .grp button:last-child,.acts .grp label:last-child{border-radius:0 6px 6px 0}
+label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--field);border-radius:6px;padding:0 14px;min-height:40px;font-weight:600;cursor:pointer;margin-left:-1px}
+label.btn:hover{border-color:var(--ink)}
+label.btn:focus-within{outline:3px solid var(--focus)}
+.layout{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);min-height:calc(100vh - 61px)}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:3px solid transparent;min-height:46px;color:var(--mut)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button span{font-weight:500;color:var(--mut);margin-left:4px}
+.tabp{padding:14px;overflow:auto;flex:1}
+.drop{border:1.5px dashed var(--plate-e);border-radius:8px;padding:16px;text-align:center;color:var(--mut);margin-bottom:10px;background:var(--bg)}
+.drop label{color:var(--ink);text-decoration:underline;cursor:pointer;font-weight:600}
+body.dragging .drop,body.dragging #tab-sheets{outline:3px solid var(--yel);outline-offset:-3px}
+.row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.row button{flex:1}
+.part{display:grid;grid-template-columns:40px minmax(0,1fr) 58px 80px 30px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.th svg{width:40px;height:40px;display:block;background:var(--bg);border-radius:4px;border:1px solid var(--line)}
+.pi{display:flex;flex-direction:column;gap:2px}
+.pi .nm{text-overflow:ellipsis;border:0;background:none;min-height:28px;padding:0 4px;font-weight:600;font-size:15px;margin-left:-4px}
+.pi .nm:hover{background:var(--bg)}
+.dim{font-size:13px;color:var(--mut)}
+.warn{color:var(--warn);font-weight:600}
+.q{display:flex;flex-direction:column;font-size:12px;color:var(--mut)}
+.q span{display:none}
+.rot{padding:0 4px;font-size:14px}
+.del{padding:0;min-height:34px;width:30px;font-size:20px;line-height:1;border-color:transparent;background:none;color:var(--mut)}
+.del:hover{color:var(--warn);border-color:var(--warn)}
+.totals{font-size:13px;color:var(--mut);padding-top:10px}
+.empty{color:var(--mut);font-size:14px}
+.sheet{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sheet .ord{width:24px;height:24px;flex:none;border-radius:50%;background:var(--plate);display:grid;place-items:center;font-size:12px;font-weight:700}
+.sheet .d{flex:1}
+.sheet .x,.sheet .u{color:var(--mut);font-size:13px}
+.sheet .pn{flex:1;display:flex;flex-direction:column;font-weight:600}
+.sheet .pn small{font-weight:400;color:var(--mut)}
+.sheet .q{width:66px;flex:none}
+.sheet .up{padding:0;width:34px;min-height:34px;flex:none}
+.sheet .del{flex:none}
+#tab-sheets .row{margin-top:12px}
+.hint{font-size:13px;color:var(--mut)}
+#cfgForm h3{font-size:13px;font-weight:700;margin:18px 0 6px;color:var(--mut)}
+#cfgForm h3:first-child{margin-top:0}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:5px 0}
+.fld small{display:block;font-size:12px;color:var(--mut)}
+.fld select{width:150px}
+.fld .in{position:relative;display:block}
+.fld .in input{padding-right:40px}
+.fld .in i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);font-size:13px;pointer-events:none}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;accent-color:#111}
+.stage{display:flex;flex-direction:column;min-height:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,150px);border-bottom:1px solid var(--line)}
+.st{padding:12px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.st:last-child{border-right:0}
+.st span{font-size:13px;color:var(--mut)}
+.st b{font-size:clamp(22px,2.6vw,32px);font-weight:800;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.st b i{font-style:normal;color:var(--mut);font-weight:600;font-size:.6em}
+.st small{font-size:12px;color:var(--mut)}
+.st em{font-style:normal;color:var(--warn);font-weight:600}
+.spark svg{width:100%;height:40px;margin-top:4px}
+.spark path{fill:none;stroke:var(--ink);stroke-width:2}
+body.running .st:first-child b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+#view{padding:clamp(14px,2vw,28px);overflow:auto;flex:1;display:grid;gap:22px;align-content:start}
+.card{margin:0;cursor:zoom-in}
+.card figcaption{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.card figcaption b{font-size:17px}
+.card figcaption span{color:var(--mut);font-size:14px}
+.card svg{width:100%;height:auto;max-height:72vh;display:block}
+.plate{fill:var(--plate);stroke:var(--plate-e);stroke-width:1;vector-effect:non-scaling-stroke}
+.mg{fill:none;stroke:var(--plate-e);stroke-dasharray:4 4;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.7}
+.pt{fill-opacity:.42;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.card:hover .pt{fill-opacity:.5}
+.unplaced{border-left:4px solid var(--warn);padding:10px 14px;background:var(--panel);margin:0}
+.idle{display:grid;place-items:center;gap:16px;text-align:center;padding:8vh 16px;color:var(--mut)}
+.idle svg{width:min(420px,80%);height:auto}
+.idle .plate{stroke-width:2}
+.idle p{font-size:17px;max-width:46ch;margin:0}
+#loupe{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+#loupe[hidden]{display:none}
+.lbar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.lbar span{margin-right:auto;font-weight:600}
+.lbar small{color:var(--mut)}
+#lbody{flex:1;min-height:0;position:relative}
+#lbody svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;max-width:min(640px,92vw);opacity:0;pointer-events:none;transition:.2s;z-index:30;font-size:14px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{border-left:5px solid var(--warn)}
+@media (prefers-reduced-motion:reduce){body.running .st:first-child b{animation:none}#toast{transition:none}}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .side{border-right:0;border-bottom:1px solid var(--line)}
+  .tabp{max-height:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st{border-bottom:1px solid var(--line)}
+  .spark{grid-column:1/-1}
+}
+@media (max-width:600px){
+  .brand span{display:none}
+  .acts{width:100%}
+  .acts>button{flex:1}
+  .part{grid-template-columns:40px minmax(0,1fr) 64px 34px;grid-template-areas:"t i q d" "t r r r"}
+  .part .th{grid-area:t}.part .pi{grid-area:i}.part .q{grid-area:q}.part .rot{grid-area:r}.part .del{grid-area:d}
+  .fld{grid-template-columns:minmax(0,1fr)}
+  .fld select{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="3" fill="#cfd4d8" stroke="#151515" stroke-width="2"/><rect x="5" y="5" width="11" height="14" fill="#ffe600" stroke="#151515" stroke-width="1.5"/><circle cx="24" cy="11" r="5.5" fill="#fff" stroke="#151515" stroke-width="1.5"/><path d="M5 23h10v6H5zM18 19h11v10H18z" fill="#fff" stroke="#151515" stroke-width="1.5"/></svg>
+    <b>Calepineur</b><span>calepinage automatique de pièces sur tôles</span>
+  </div>
+  <div class="acts">
+    <button id="bStart" class="primary">Lancer le calepinage</button>
+    <div class="grp" role="group" aria-label="Exporter le résultat">
+      <button id="bExpDXF" title="Exporter les tôles calepinées en DXF (arcs conservés)">DXF</button><button id="bExpSVG" title="Exporter en SVG (mm)">SVG</button><button id="bExpCSV" title="Nomenclature par tôle (CSV)">CSV</button>
+    </div>
+    <div class="grp" role="group" aria-label="Projet">
+      <button id="bSave" title="Enregistrer le projet (.json)">Enregistrer</button><label class="btn" title="Ouvrir un projet (.json)">Ouvrir<input type="file" id="fProj" accept=".json,application/json" hidden></label>
+    </div>
+  </div>
+</header>
+<main class="layout">
+  <aside class="side">
+    <nav class="tabs" role="tablist">
+      <button data-tab="parts" class="on">Pièces<span id="nParts"></span></button>
+      <button data-tab="sheets">Tôles</button>
+      <button data-tab="cfg">Réglages</button>
+    </nav>
+    <section class="tabp" id="tab-parts">
+      <div class="drop">Glissez vos fichiers DXF ou SVG ici, ou <label>parcourir<input type="file" id="fParts" multiple accept=".dxf,.svg" hidden></label></div>
+      <div class="row"><button id="bDemo">Charger l'exemple</button><button id="bClear">Tout effacer</button></div>
+      <div id="partList"></div>
+      <div class="totals" id="partTotals"></div>
+    </section>
+    <section class="tabp" id="tab-sheets" hidden>
+      <div id="sheetList"></div>
+      <div class="row"><button id="bAddSheet">+ Tôle rectangulaire</button><label class="btn">+ Chute DXF / SVG<input type="file" id="fSheet" accept=".dxf,.svg" hidden></label></div>
+      <p class="hint">Les formats sont consommés dans l'ordre de la liste : placez les chutes en premier. Quantité vide = illimitée. Une chute importée garde sa forme et ses défauts (contours intérieurs).</p>
+    </section>
+    <section class="tabp" id="tab-cfg" hidden><div id="cfgForm"></div></section>
+  </aside>
+  <section class="stage">
+    <div class="stats" id="stats"></div>
+    <div id="view"></div>
+  </section>
+</main>
+<div id="loupe" hidden><div class="lbar"><span id="ltitle"></span><small>molette : zoom · glisser : déplacer · double-clic : recadrer</small><button id="lclose">Fermer</button></div><div id="lbody"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<!--WORKER-->
+<!--APP-->
+</body>
+</html>

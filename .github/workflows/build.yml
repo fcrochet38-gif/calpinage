@@ -1,0 +1,65 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Tests moteur et import
+        run: npm test
+
+      - name: Build exe (portable, installeur, zip)
+        run: npm run dist:win
+
+      - name: Self-test de l'exécutable Windows
+        shell: pwsh
+        env:
+          CALEPINEUR_SELFTEST_LOG: ${{ runner.temp }}\selftest.txt
+        run: |
+          $p = Start-Process -FilePath "release\win-unpacked\Calepineur.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if (Test-Path $env:CALEPINEUR_SELFTEST_LOG) { Get-Content $env:CALEPINEUR_SELFTEST_LOG }
+          if ($p.ExitCode -ne 0) { Write-Error "Self-test en échec (code $($p.ExitCode))"; exit 1 }
+
+      - name: Empreintes SHA-256
+        shell: pwsh
+        run: Get-ChildItem release\*.exe, release\*.zip | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Tee-Object release\SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Calepineur-windows
+          path: |
+            release/*.exe
+            release/*.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publication de la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Calepineur ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/*.exe
+            release/*.zip
+            release/SHA256SUMS.txt

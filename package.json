@@ -1,0 +1,86 @@
+{
+  "name": "calepineur",
+  "version": "1.0.0",
+  "description": "Calepinage / nesting automatique de pièces sur tôles (DXF, SVG) — application autonome",
+  "main": "electron/main.js",
+  "author": "fcrochet38-gif",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/fcrochet38-gif/calpinage",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/engine.test.js && node test/import.test.js",
+    "start": "npm run build && electron .",
+    "icons": "node scripts/icons.js",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --x64 --publish never"
+  },
+  "build": {
+    "appId": "fr.calepineur.app",
+    "productName": "Calepineur",
+    "copyright": "MIT",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/calepineur.html",
+      "electron/**",
+      "package.json"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Calepineur-${version}-win-x64.${ext}",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Calepineur-${version}-portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Calepineur",
+      "artifactName": "Calepineur-${version}-setup.exe"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "category": "Graphics"
+    },
+    "afterPack": "scripts/afterPack.js"
+  },
+  "devDependencies": {
+    "@fontsource/hanken-grotesk": "^5.3.1",
+    "clipper-lib": "^6.4.2",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.12",
+    "resedit": "^3.1.1",
+    "terser": "^5.51.4"
+  }
+}
